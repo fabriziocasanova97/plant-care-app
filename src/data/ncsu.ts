@@ -1,4 +1,5 @@
 import raw from './ncsu-houseplants.json'
+import wateringRaw from './watering-sourced.json'
 
 export interface NcsuPlant {
   slug: string
@@ -134,3 +135,20 @@ export function toxicityTags(p: NcsuPlant): string[] {
   return p.tags.filter((t) => /toxic|poison/.test(t)).map((t) => '#' + t.replace(/-/g, ' '))
 }
 
+
+/**
+ * A watering frequency stated in the plant's NC State profile, with the sentences it comes from.
+ * Only plants whose profile gives a number are listed (see scripts/check-watering.mjs).
+ */
+export interface SourcedWatering {
+  slug: string
+  summerDays?: number
+  winterDays?: number
+  quotes: string[]
+}
+
+const watering = new Map((wateringRaw.plants as SourcedWatering[]).map((w) => [w.slug, w]))
+
+export function sourcedWatering(slug: string | null | undefined): SourcedWatering | undefined {
+  return slug ? watering.get(slug) : undefined
+}

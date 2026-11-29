@@ -127,7 +127,7 @@ export default function Settings(_: { go: (r: Route) => void }) {
         <label className="switch-row">
           <span>
             <strong>Water less often</strong>
-            <small>Every watering interval gets longer while this is on.</small>
+            <small>Every watering interval gets longer while this is on. Plants with their own winter interval use that instead.</small>
           </span>
           <input type="checkbox" role="switch" checked={winter.on} onChange={(e) => setSetting('winterMode', e.target.checked ? '1' : '0')} />
           <i aria-hidden="true" />
@@ -198,7 +198,7 @@ export default function Settings(_: { go: (r: Route) => void }) {
         <p>Plant care notes are copied word for word from the <a href={dataset.sourceUrl} target="_blank" rel="noreferrer">{dataset.source}</a> ({dataset.plants.length} houseplant profiles, copied {new Date(dataset.fetchedAt).toLocaleDateString()}). Every plant page links to its source.</p>
         <p>Photo identification is by <a href="https://plantnet.org" target="_blank" rel="noreferrer">Pl@ntNet</a>.</p>
         <p className="muted">Test photo: “Spider Plant, houseplant view” by Joanne Kollar (Pitt County), <a href="https://plants.ces.ncsu.edu/plants/chlorophytum-comosum/" target="_blank" rel="noreferrer">NC State Extension</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>.</p>
-        <p>Watering intervals and winter mode are yours to set; neither source prescribes a schedule.</p>
+        <p>Watering intervals are yours to set. When an NC State profile says how often to water (16 of them do), the plant page quotes that sentence, links to it and offers it as a suggestion. For every other plant no source gives a number, and the app says so.</p>
       </div>
 
       <div className="card quiet">

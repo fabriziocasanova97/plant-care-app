@@ -10,6 +10,10 @@ export interface Plant {
   /** Latest photo, shown in lists. The full history is in `photos`. */
   photo: Blob | null
   intervalDays: number
+  /** Days between waterings while winter mode is on, when she uses NC State's winter number. Unset: winter mode stretches `intervalDays` by her percentage. */
+  winterIntervalDays?: number
+  /** She tapped "Keep mine" on NC State's suggested interval. */
+  suggestionDismissed?: boolean
   lastWateredAt: number | null
   createdAt: number
   /** Her own note, e.g. where the plant lives. */
@@ -68,9 +72,11 @@ const DAY = 24 * 60 * 60 * 1000
 
 /**
  * Days between waterings once winter mode is applied. `winterFactor` is 0 when winter mode is
- * off, else the extra fraction she chose (0.5 = intervals 50% longer).
+ * off, else the extra fraction she chose (0.5 = intervals 50% longer). A plant with its own
+ * winter interval uses that instead of the percentage.
  */
 export function effectiveInterval(p: Plant, winterFactor = 0): number {
+  if (winterFactor > 0 && p.winterIntervalDays) return p.winterIntervalDays
   return Math.max(1, Math.round(p.intervalDays * (1 + winterFactor)))
 }
 

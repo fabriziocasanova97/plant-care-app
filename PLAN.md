@@ -10,9 +10,14 @@ identifies a plant from a photo, and shows care information copied from a truste
   `scripts/fetch-ncsu.mjs`, never typed by hand.
 - If a plant is not in that dataset, the app says so and links to the NC State search. It
   does not fill the gap.
-- Watering intervals are **her setting**, not a fact from the source. NC State describes
-  conditions ("moist soil", "allow to dry", "reduce watering in winter") but does not give
-  "every N days". The app shows the source text next to the interval she picks.
+- Watering intervals are **her setting**. Only 16 NC State profiles state how often to water
+  (e.g. ZZ plant: "Water twice monthly in the summer…"). For those, `src/data/watering-sourced.json`
+  holds the verbatim sentence and the number read from it (shorter end of a range); the app quotes
+  it, links the profile and offers "Use suggested interval". `scripts/check-watering.mjs` fails the
+  build if a quote is not word for word in the profile. Every other plant starts at 7 days with a
+  note that no source gives a number. Other extension tables checked (UGA B1318, U of Arkansas,
+  Cornell CCE Monroe, UConn) give moisture categories only, never days, so no category→days
+  mapping is used. Existing plants are never changed without her tap.
 
 ## Sources
 

@@ -4,8 +4,9 @@ import type { Route } from '../App'
 import { db, deleteWatering, nextDue, getSetting, startOfDay, effectiveInterval, daysSince, addPhoto, deletePhoto, removePlant, type Photo } from '../db'
 import { waterWithUndo } from '../toast'
 import { useWinter } from '../hooks'
-import { getPlant } from '../data/ncsu'
+import { getPlant, sourcedWatering } from '../data/ncsu'
 import { CareInfo } from '../components/CareInfo'
+import { WateringSource } from '../components/WateringSource'
 import { PlantThumb } from '../components/PlantThumb'
 import { dueLabel } from './Home'
 import { wateringEvent, deliverIcs } from '../ics'
@@ -101,9 +102,25 @@ export default function PlantDetail({ id, go }: { id: number; go: (r: Route) => 
   const label = dueLabel(plant, f)
   const every = effectiveInterval(plant, f)
   const hourLabel = formatHour(hour)
+  const sourced = sourcedWatering(plant.ncsuSlug)
+  // Offer NC State's numbers only where they differ from hers, and never change anything without a tap.
+  const differs = !!sourced && (
+    (sourced.summerDays !== undefined && sourced.summerDays !== plant.intervalDays) ||
+    (sourced.winterDays !== undefined && sourced.winterDays !== plant.winterIntervalDays))
+  const clamp = (d: number) => Math.min(60, Math.max(1, d))
 
   async function updateInterval(d: number) {
-    await db.plants.update(id, { intervalDays: Math.min(60, Math.max(1, d)) })
+    await db.plants.update(id, { intervalDays: clamp(d) })
+  }
+  async function updateWinterInterval(d: number | undefined) {
+    await db.plants.update(id, { winterIntervalDays: d === undefined ? undefined : clamp(d) })
+  }
+  async function useSuggested() {
+    if (!sourced) return
+    await db.plants.update(id, {
+      ...(sourced.summerDays !== undefined && { intervalDays: sourced.summerDays }),
+      ...(sourced.winterDays !== undefined && { winterIntervalDays: sourced.winterDays }),
+    })
   }
   async function saveName() {
     await db.plants.update(id, { nickname: name.trim() || plant!.nickname })
@@ -202,7 +219,28 @@ export default function PlantDetail({ id, go }: { id: number; go: (r: Route) => 
             <button type="button" aria-label="More days" onClick={() => updateInterval(plant.intervalDays + 1)}>+</button>
           </div>
         </label>
-        {winter.on && every !== plant.intervalDays && (
+        {plant.winterIntervalDays !== undefined && (
+          <div className="field">
+            <span className="muted">In winter (when winter mode is on)</span>
+            <div className="row">
+              <div className="stepper">
+                <button type="button" aria-label="Fewer days in winter" onClick={() => updateWinterInterval(plant.winterIntervalDays! - 1)}>−</button>
+                <strong>{plant.winterIntervalDays} day{plant.winterIntervalDays === 1 ? '' : 's'}</strong>
+                <button type="button" aria-label="More days in winter" onClick={() => updateWinterInterval(plant.winterIntervalDays! + 1)}>+</button>
+              </div>
+              <button type="button" className="btn small" onClick={() => updateWinterInterval(undefined)}>Remove</button>
+            </div>
+          </div>
+        )}
+        <WateringSource plant={ncsu} sourced={sourced}>
+          {differs && !plant.suggestionDismissed && (
+            <div className="row">
+              <button type="button" className="btn small primary" onClick={useSuggested}>Use suggested interval</button>
+              <button type="button" className="btn small" onClick={() => db.plants.update(id, { suggestionDismissed: true })}>Keep mine</button>
+            </div>
+          )}
+        </WateringSource>
+        {winter.on && plant.winterIntervalDays === undefined && every !== plant.intervalDays && (
           <p className="muted winter-note"><SnowIcon /> Every {every} days while winter mode is on.</p>
         )}
         <button className="btn block mt" onClick={addToCalendar}><CalendarIcon /> Add reminder to Calendar</button>

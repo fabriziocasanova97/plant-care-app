@@ -384,3 +384,9 @@ textarea:focus { border-color: var(--water); outline: none; box-shadow: 0 0 0 3p
 
 /* Quiet text-style button (e.g. "Use a different key") */
 .btn.link { border-color: transparent; background: transparent; color: var(--green); padding-left: 0; padding-right: 0; text-decoration: underline; text-underline-offset: 3px; margin-bottom: 4px; }
+
+/* NC State's own words on how often to water */
+.watering-source { display: grid; gap: 6px; margin: 4px 0 12px; }
+.watering-source q { display: block; font-style: italic; }
+.watering-source p { margin: 0; }
+.watering-source .row { margin-top: 4px; }

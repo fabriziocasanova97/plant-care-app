@@ -2,10 +2,14 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Route } from '../App'
 import { db } from '../db'
 import { identifyWithFallback, shrinkImage, getPlantnetKey, type Candidate } from '../plantnet'
-import { findByScientificName, searchPlants, displayName, type NcsuPlant } from '../data/ncsu'
+import { findByScientificName, searchPlants, displayName, sourcedWatering, type NcsuPlant } from '../data/ncsu'
 import { CareInfo } from '../components/CareInfo'
+import { WateringSource } from '../components/WateringSource'
 import { PlantThumb } from '../components/PlantThumb'
 import { CameraIcon, SearchIcon, SproutArt, ImageIcon } from '../components/Icons'
+
+/** The app's starting point when no source gives a number. Not advice; she adjusts it. */
+const DEFAULT_DAYS = 7
 
 type Step = 'photo' | 'identifying' | 'choose' | 'details'
 
@@ -51,7 +55,7 @@ export default function AddPlant({ go }: { go: (r: Route) => void }) {
   const [ncsu, setNcsu] = useState<ReturnType<typeof findByScientificName>>(null)
   const [manualQuery, setManualQuery] = useState('')
   const [nickname, setNickname] = useState('')
-  const [days, setDays] = useState(7)
+  const [days, setDays] = useState(DEFAULT_DAYS)
   const fileInput = useRef<HTMLInputElement>(null)
   const libraryInput = useRef<HTMLInputElement>(null)
 
@@ -92,6 +96,7 @@ export default function AddPlant({ go }: { go: (r: Route) => void }) {
     setChosen(c)
     const m = findByScientificName(c.scientificName)
     setNcsu(m)
+    setDays(sourcedWatering(m?.plant.slug)?.summerDays ?? DEFAULT_DAYS)
     setNickname(c.commonNames[0] ?? c.scientificName)
     setStep('details')
   }
@@ -99,6 +104,7 @@ export default function AddPlant({ go }: { go: (r: Route) => void }) {
   function chooseManual(p: NcsuPlant) {
     setChosen({ score: 1, scientificName: p.scientificName, commonNames: p.commonNames, genus: '', family: '' })
     setNcsu({ plant: p, match: 'species' })
+    setDays(sourcedWatering(p.slug)?.summerDays ?? DEFAULT_DAYS)
     setNickname(displayName(p, manualQuery))
     setStep('details')
   }
@@ -110,6 +116,7 @@ export default function AddPlant({ go }: { go: (r: Route) => void }) {
       identifiedAs: chosen,
       photo,
       intervalDays: days,
+      winterIntervalDays: sourcedWatering(ncsu?.plant.slug)?.winterDays,
       lastWateredAt: null,
       createdAt: Date.now(),
     })
@@ -210,7 +217,7 @@ export default function AddPlant({ go }: { go: (r: Route) => void }) {
                 <button type="button" aria-label="More days" onClick={() => setDays((d) => Math.min(60, d + 1))}>+</button>
               </div>
             </label>
-            <p className="muted">This interval is your choice; NC State describes conditions rather than a schedule. Read the care notes below and adjust it any time.</p>
+            <WateringSource plant={ncsu?.plant} sourced={sourcedWatering(ncsu?.plant.slug)} />
             <button className="btn primary block" onClick={save}>Save plant</button>
           </div>
 

@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/check-watering.mjs && tsc -b && vite build",
+    "check-watering": "node scripts/check-watering.mjs",
     "preview": "vite preview",
     "fetch-data": "node scripts/fetch-ncsu.mjs",
     "deploy": "gh-pages -d dist"
