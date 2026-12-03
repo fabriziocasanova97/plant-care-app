@@ -9,6 +9,7 @@ import { LeafIcon, CameraIcon, GearIcon } from './components/Icons'
 import { useWinter } from './hooks'
 import { applySetupLinkFromUrl, type SetupResult } from './setup'
 import { showToast, useToast, type Toast } from './toast'
+import { syncReminders } from './reminders'
 
 const SETUP_MESSAGES: Record<Exclude<SetupResult, null | 'declined'>, Toast> = {
   saved: { text: 'Photo identification is ready. Tap Scan to try it.', cls: 'ok' },
@@ -51,6 +52,15 @@ export default function App() {
     const nav = navigator as Navigator & { setAppBadge(n?: number): Promise<void>; clearAppBadge(): Promise<void> }
     ;(due > 0 ? nav.setAppBadge(due) : nav.clearAppBadge()).catch(() => {})
   }, [plants, winter.factor])
+
+  // Keep the reminder server's copy of names and due dates current (only when reminders are on;
+  // only sends when something changed). Failures are retried on the next change or app open.
+  const reminderSettings = useLiveQuery(() => db.settings.bulkGet(['reminders', 'reminderHour']).then((r) => r.map((x) => x?.value ?? '').join('|')), [])
+  useEffect(() => {
+    if (!plants || reminderSettings === undefined || !reminderSettings.startsWith('1|')) return
+    const t = window.setTimeout(() => { syncReminders().catch(() => {}) }, 1500)
+    return () => window.clearTimeout(t)
+  }, [plants, winter.factor, reminderSettings])
 
   // Mirror the route into browser history so the Android back button (and swipe-back) navigates
   // inside the app instead of closing it.

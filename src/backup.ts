@@ -5,7 +5,7 @@ import { deliverFile } from './share'
 
 const FORMAT = 1
 /** Settings that belong to this phone, not to her plants: never written to or read from a backup. */
-const LOCAL_ONLY = new Set(['plantnetKey', 'lastBackupAt'])
+const LOCAL_ONLY = new Set(['plantnetKey', 'lastBackupAt', 'reminders', 'pushId', 'pushSecret', 'pushLastSync'])
 
 type Stored<T, K extends keyof T> = Omit<T, K> & { [P in K]: string | null }
 

@@ -5,3 +5,8 @@ dist
 tsconfig.tsbuildinfo
 .env.local
 *.local
+
+# Cloudflare worker secrets and local state
+worker/.dev.vars
+worker/.wrangler
+dev-dist

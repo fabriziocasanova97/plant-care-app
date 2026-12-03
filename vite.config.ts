@@ -22,7 +22,10 @@ export default defineConfig({
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
         ],
       },
-      workbox: { maximumFileSizeToCacheInBytes: 6 * 1024 * 1024 },
+      // push-sw.js adds the reminder notifications (see src/reminders.ts).
+      workbox: { maximumFileSizeToCacheInBytes: 6 * 1024 * 1024, importScripts: ['push-sw.js'] },
+      // Lets the service worker (and so reminders) be tested with the dev server.
+      devOptions: { enabled: true },
     }),
   ],
 })

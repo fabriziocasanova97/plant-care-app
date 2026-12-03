@@ -5,11 +5,11 @@ import { db, getSetting, setSetting, clearSamplePlants } from '../db'
 import { useWinter } from '../hooks'
 import { dataset } from '../data/ncsu'
 import { loadSamplePlants } from '../samples'
-import { formatHour } from '../format'
 import { keyFromLink, shareSetupLink } from '../setup'
 import { showToast } from '../toast'
 import { testIdentification, BUILT_IN_KEY } from '../plantnet'
 import { BackupCard } from '../components/BackupCard'
+import { RemindersCard } from '../components/RemindersCard'
 
 const WINTER_OPTIONS = [25, 50, 100]
 
@@ -17,7 +17,6 @@ export default function Settings(_: { go: (r: Route) => void }) {
   const [key, setKey] = useState('')
   /** True once she types in the key field; until then the field mirrors the saved key. */
   const [keyEdited, setKeyEdited] = useState(false)
-  const [hour, setHour] = useState('9')
   const [saved, setSaved] = useState(false)
   const [loadingSamples, setLoadingSamples] = useState(false)
   const [shareNote, setShareNote] = useState<string | null>(null)
@@ -95,17 +94,12 @@ export default function Settings(_: { go: (r: Route) => void }) {
     try { await loadSamplePlants() } finally { setLoadingSamples(false) }
   }
 
-  useEffect(() => {
-    getSetting('reminderHour').then((h) => h && setHour(h))
-  }, [])
-
   async function save() {
     // Only write the key she actually edited, so saving the reminder time can never wipe it.
     if (keyEdited) {
       await setSetting('plantnetKey', key.trim())
       setKeyEdited(false)
     }
-    await setSetting('reminderHour', hour)
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
   }
@@ -122,6 +116,8 @@ export default function Settings(_: { go: (r: Route) => void }) {
           {!!sampleCount && <button className="btn danger" onClick={clearSamplePlants}>Remove test plants</button>}
         </div>
       </div>
+
+      <RemindersCard />
 
       <div className="card">
         <h3>Winter mode</h3>
@@ -162,7 +158,7 @@ export default function Settings(_: { go: (r: Route) => void }) {
               <span>Pl@ntNet API key</span>
               <input type="password" value={key} onChange={(e) => onKeyInput(e.target.value)} placeholder="Paste the key or a setup link" autoCapitalize="off" autoCorrect="off" />
             </label>
-            <p className="muted">Free at <a href="https://my.plantnet.org" target="_blank" rel="noreferrer">my.plantnet.org</a> (500 identifications a day). The key stays on this phone.{keyEdited && ' Tap Save settings to keep it.'}</p>
+            <p className="muted">Free at <a href="https://my.plantnet.org" target="_blank" rel="noreferrer">my.plantnet.org</a> (500 identifications a day). The key stays on this phone.{keyEdited && ' Tap Save key to keep it.'}</p>
             {BUILT_IN_KEY && <button type="button" className="btn small link" onClick={switchToBuiltInKey}>Use the built-in key instead</button>}
           </>
         )}
@@ -182,16 +178,7 @@ export default function Settings(_: { go: (r: Route) => void }) {
             {shareNote && <p className="notice ok mt">{shareNote}</p>}
           </>
         )}
-        <h3>Reminders</h3>
-        <label className="field">
-          <span>Calendar reminder time</span>
-          <select value={hour} onChange={(e) => setHour(e.target.value)}>
-            {Array.from({ length: 24 }, (_, h) => (
-              <option key={h} value={h}>{formatHour(h)}</option>
-            ))}
-          </select>
-        </label>
-        <button className="btn primary block" onClick={save}>{saved ? 'Saved' : 'Save settings'}</button>
+        {keyEdited && <button className="btn primary block mt" onClick={save}>{saved ? 'Saved' : 'Save key'}</button>}
       </div>
 
       <BackupCard />
