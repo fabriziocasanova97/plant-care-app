@@ -63,11 +63,14 @@ export function messageFor(names: string[]): { title: string; body: string; coun
 
 async function send(env: Env, sub: PushSubscription, data: { title: string; body: string; count: number }): Promise<number> {
   const payload = await buildPushPayload(
-    { data, options: { ttl: 12 * 60 * 60, urgency: 'normal', topic: 'water' } },
+    // No `topic`: Apple's push service answers 400 BadWebPushTopic to it.
+    { data, options: { ttl: 12 * 60 * 60, urgency: 'normal' } },
     sub,
     { subject: env.VAPID_SUBJECT, publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY },
   )
   const res = await fetch(sub.endpoint, payload)
+  // The push service explains a refusal in the body (Apple: {"reason": ...}); keep it in the logs.
+  if (!res.ok) console.error(`push refused by ${new URL(sub.endpoint).host}: ${res.status} ${(await res.text()).slice(0, 200)}`)
   return res.status
 }
 
