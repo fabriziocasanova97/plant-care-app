@@ -4,7 +4,7 @@
 // the phone: no photos, notes or watering history.
 import { db, getSetting, setSetting, nextDue, WINTER_EXTRA_DEFAULT, type Plant } from './db'
 
-/** The Cloudflare worker in worker/ (deployed with `npm run deploy` there). */
+/** The Cloudflare worker in worker/. To deploy it, see "Push reminders" in CLAUDE.md (needs CLOUDFLARE_API_TOKEN). */
 const PROD_SERVER = 'https://plant-pal-reminders.fabriziocasanova97.workers.dev'
 export const REMINDER_SERVER = import.meta.env.DEV ? 'http://localhost:8787' : PROD_SERVER
 
@@ -88,8 +88,13 @@ export async function syncReminders(force = false): Promise<void> {
   const fingerprint = JSON.stringify(body)
   if (!force && fingerprint === (await getSetting('pushLastSync'))) return
   const { status } = await post('/sync', body)
-  if (status === 200) await setSetting('pushLastSync', fingerprint)
-  else throw new Error(`The reminder server answered ${status}.`)
+  if (status !== 200) {
+    // Reachable but refused: remember it so Settings can say the reminders may be out of date.
+    await setSetting('pushSyncError', String(status))
+    throw new Error(`The reminder server answered ${status}.`)
+  }
+  await setSetting('pushLastSync', fingerprint)
+  await setSetting('pushSyncError', '')
 }
 
 /** Ask for permission, subscribe, and send the plant list. Must run from a tap. */
