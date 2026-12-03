@@ -1,6 +1,8 @@
 name = "plant-pal-reminders"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
 
 # Every hour on the hour; each phone is handled once a day, at its own reminder hour.
 [triggers]
@@ -13,7 +15,7 @@ VAPID_SUBJECT = "https://fabriziocasanova97.github.io/plant-care-app/"
 # The private half is a Cloudflare secret (VAPID_PRIVATE_KEY), never in git.
 VAPID_PUBLIC_KEY = "BNPXha7qq3Mw3gjlOUoI2be0BMMmgoSxNbaf7m9Jf8pMl9AsY9_BNpMnIVE0GPlAnEMPqOasA8xObZfUhrQHF18"
 
-# Created with `wrangler kv namespace create REMINDERS` once the Cloudflare account exists.
+# Created with `wrangler kv namespace create REMINDERS`.
 [[kv_namespaces]]
 binding = "REMINDERS"
-id = "__KV_ID__"
+id = "14fb8aa26b2440698063827b7958f02f"

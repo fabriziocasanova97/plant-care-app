@@ -10,3 +10,4 @@ tsconfig.tsbuildinfo
 worker/.dev.vars
 worker/.wrangler
 dev-dist
+worker/.env

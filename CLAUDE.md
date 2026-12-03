@@ -70,5 +70,9 @@ After deploying, confirm the new bundle is live by checking that the new
 - Only 16 of 426 NC State profiles state a watering frequency (`src/data/watering-sourced.json`,
   checked by `scripts/check-watering.mjs`). Every other plant starts at 7 days, labelled as a
   starting point, not advice.
-- No push notifications yet (planned: Cloudflare Worker + cron). Calendar reminders cover it.
+- Push reminders: `worker/` is a Cloudflare Worker (plant-pal-reminders.fabriziocasanova97.workers.dev)
+  holding each phone's push subscription, plant names and next due dates in KV; an hourly cron
+  sends one notification at the phone's reminder hour. Deploy it from `worker/` with
+  `CLOUDFLARE_API_TOKEN` taken from the root `.env.local` (saved there as `CLOUDEFLARE_API_TOKEN`).
+  The VAPID private key is a Cloudflare secret and is in the gitignored `worker/.dev.vars`; never commit it.
 - Backups are manual (Settings → Backup, plus a monthly reminder on Home); nothing leaves the phone on its own.

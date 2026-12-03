@@ -4,8 +4,8 @@
 // the phone: no photos, notes or watering history.
 import { db, getSetting, setSetting, nextDue, WINTER_EXTRA_DEFAULT, type Plant } from './db'
 
-/** Set once the Cloudflare worker is deployed. Empty = reminders are not offered yet. */
-const PROD_SERVER = ''
+/** The Cloudflare worker in worker/ (deployed with `npm run deploy` there). */
+const PROD_SERVER = 'https://plant-pal-reminders.fabriziocasanova97.workers.dev'
 export const REMINDER_SERVER = import.meta.env.DEV ? 'http://localhost:8787' : PROD_SERVER
 
 /** Public half of the push key pair (the private half is a Cloudflare secret). Same value as worker/wrangler.toml. */

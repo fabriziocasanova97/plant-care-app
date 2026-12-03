@@ -16,7 +16,7 @@ flag, and removable test plants.
 
 ## Reminders — the biggest functional gap
 
-- [ ] **Real push notifications.** A home-screen web app cannot fire a notification at 9 am on
+- [x] **Real push notifications.** Done: Cloudflare Worker in `worker/` (KV + hourly cron), Settings → Reminders. Was: A home-screen web app cannot fire a notification at 9 am on
       its own. Today she gets a badge + calendar events. A true "Water the pothos today" push
       needs one small free server (Cloudflare Worker + KV, or Vercel) holding her push
       subscription and a daily cron. Needs a Cloudflare or Vercel account.
