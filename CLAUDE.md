@@ -67,7 +67,8 @@ After deploying, confirm the new bundle is live by checking that the new
 
 ## Known gaps
 
-- Every new plant starts at "water every 7 days" (`useState(7)` in `AddPlant.tsx`). NC State
-  gives soil-moisture tags and text, and only about 10 of 426 plants state a frequency.
+- Only 16 of 426 NC State profiles state a watering frequency (`src/data/watering-sourced.json`,
+  checked by `scripts/check-watering.mjs`). Every other plant starts at 7 days, labelled as a
+  starting point, not advice.
 - No push notifications yet (planned: Cloudflare Worker + cron). Calendar reminders cover it.
-- No backup/export.
+- Backups are manual (Settings → Backup, plus a monthly reminder on Home); nothing leaves the phone on its own.

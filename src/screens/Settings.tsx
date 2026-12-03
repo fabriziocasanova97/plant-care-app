@@ -9,6 +9,7 @@ import { formatHour } from '../format'
 import { keyFromLink, shareSetupLink } from '../setup'
 import { showToast } from '../toast'
 import { testIdentification, BUILT_IN_KEY } from '../plantnet'
+import { BackupCard } from '../components/BackupCard'
 
 const WINTER_OPTIONS = [25, 50, 100]
 
@@ -192,6 +193,8 @@ export default function Settings(_: { go: (r: Route) => void }) {
         </label>
         <button className="btn primary block" onClick={save}>{saved ? 'Saved' : 'Save settings'}</button>
       </div>
+
+      <BackupCard />
 
       <div className="card quiet">
         <h3>Where the information comes from</h3>

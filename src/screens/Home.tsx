@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, daysUntilDue, isDue, effectiveInterval, seasonKey, setSetting, clearSamplePlants, WINTER_MONTHS, type Plant } from '../db'
-import { waterWithUndo } from '../toast'
+import { waterWithUndo, showToast } from '../toast'
+import { saveBackup } from '../backup'
 import { useWinter } from '../hooks'
 import type { Route } from '../App'
 import { PlantThumb } from '../components/PlantThumb'
@@ -43,6 +44,32 @@ function WinterNudge() {
           : <><strong>Days are longer again.</strong> Winter mode is still on.</>}
       </div>
       <button className="btn small" onClick={toggle}>{isWinter ? 'Turn on' : 'Turn off'}</button>
+      <button className="icon-btn" onClick={dismiss} aria-label="Not now"><CloseIcon /></button>
+    </div>
+  )
+}
+
+const MONTH = 30 * 24 * 60 * 60 * 1000
+
+/** Once a month, if she has real plants and no recent backup: a quiet reminder with a button that saves one. */
+function BackupNudge({ hasPlants }: { hasPlants: boolean }) {
+  const rows = useLiveQuery(() => db.settings.bulkGet(['lastBackupAt', 'backupNudge']), [])
+  if (!rows || !hasPlants) return null
+  const now = Date.now()
+  const last = Number(rows[0]?.value) || 0
+  const dismissed = Number(rows[1]?.value) || 0
+  if (now - last < MONTH || now - dismissed < MONTH) return null
+  const dismiss = () => setSetting('backupNudge', String(Date.now()))
+  const save = async () => {
+    const how = await saveBackup()
+    if (how !== 'cancelled') showToast({ text: 'Backup saved. Keep the file somewhere safe.', cls: 'ok' })
+  }
+  return (
+    <div className="nudge">
+      <div className="grow">
+        <strong>{last ? 'Time for a new backup.' : 'Save a backup of your plants.'}</strong> They’re stored only on this phone.
+      </div>
+      <button className="btn small" onClick={save}>Save</button>
       <button className="icon-btn" onClick={dismiss} aria-label="Not now"><CloseIcon /></button>
     </div>
   )
@@ -111,6 +138,7 @@ export default function Home({ go }: { go: (r: Route) => void }) {
         {winter.on && <span className="pill winter" title="Winter mode is on"><SnowIcon /> Winter</span>}
       </div>
       <WinterNudge />
+      <BackupNudge hasPlants={plants.some((p) => !p.isSample)} />
       {plants.some((p) => p.isSample) && (
         <div className="nudge test">
           <div className="grow"><strong>Test plants are loaded.</strong> Look around, then remove them in one tap.</div>

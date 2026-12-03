@@ -28,9 +28,9 @@ flag, and removable test plants.
 
 ## Data safety
 
-- [ ] **Backup & restore.** Everything lives in the phone's browser storage. Clearing Safari
-      data or losing the phone loses the plants, photos and log. Add Export (one JSON file
-      incl. photos) and Import.
+- [x] **Backup & restore.** Settings → Backup saves one .json file (plants, waterings, photos,
+      settings; never the Pl@ntNet key) through the share sheet, and restores it after a
+      confirm that shows what the file contains. Home shows a monthly reminder until she saves one.
 - [ ] **Storage pressure.** iOS can evict a web app's storage if unused for a while and low on
       space. Ask for persistent storage (`navigator.storage.persist()`) and show whether it
       was granted.
