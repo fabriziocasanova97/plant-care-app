@@ -66,6 +66,43 @@ function PhotoViewer({ photo, onClose, onDelete }: { photo: Photo; onClose: () =
   )
 }
 
+/** Noon on the day `daysAgo` days before today, so a logged day never shifts with the time zone or DST. */
+function dayAt(daysAgo: number): number {
+  const d = new Date()
+  d.setDate(d.getDate() - daysAgo)
+  d.setHours(12, 0, 0, 0)
+  return d.getTime()
+}
+
+/** For when she watered but forgot to tap: log it for yesterday or an earlier day. */
+function EarlierWatering({ plantId, name }: { plantId: number; name: string }) {
+  const [open, setOpen] = useState(false)
+  const log = (daysAgo: number, when: string) => { waterWithUndo(plantId, name, dayAt(daysAgo), when); setOpen(false) }
+  if (!open) return <button type="button" className="link-btn" onClick={() => setOpen(true)}>Watered on an earlier day?</button>
+  const today = new Date()
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  return (
+    <div className="earlier">
+      <div className="row">
+        <button type="button" className="btn small" onClick={() => log(1, 'yesterday')}>Yesterday</button>
+        <button type="button" className="btn small" onClick={() => log(2, '2 days ago')}>2 days ago</button>
+        <button type="button" className="icon-btn" onClick={() => setOpen(false)} aria-label="Cancel"><CloseIcon /></button>
+      </div>
+      <label className="field">
+        <span>Or pick the day</span>
+        <input type="date" max={iso(today)} onChange={(e) => {
+          if (!e.target.value) return
+          const [y, m, d] = e.target.value.split('-').map(Number)
+          const picked = new Date(y, m - 1, d, 12)
+          const daysAgo = Math.round((startOfDay(Date.now()) - startOfDay(picked.getTime())) / 86_400_000)
+          if (daysAgo < 0) return
+          log(daysAgo, daysAgo === 0 ? 'today' : `on ${picked.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`)
+        }} />
+      </label>
+    </div>
+  )
+}
+
 export default function PlantDetail({ id, go }: { id: number; go: (r: Route) => void }) {
   const plant = useLiveQuery(() => db.plants.get(id), [id])
   const log = useLiveQuery(() => db.waterings.where('plantId').equals(id).reverse().sortBy('at'), [id])
@@ -211,6 +248,7 @@ export default function PlantDetail({ id, go }: { id: number; go: (r: Route) => 
           <button className="btn water" onClick={() => waterWithUndo(id, plant.nickname)}><DropIcon /> Watered now</button>
         </div>
         {plant.lastWateredAt !== null && <p className="muted mt">Last watered {agoLabel(plant.lastWateredAt)}.</p>}
+        <EarlierWatering plantId={id} name={plant.nickname} />
         <label className="field">
           <span>Water every</span>
           <div className="stepper">

@@ -23,8 +23,8 @@ flag, and removable test plants.
 - [ ] **Calendar events drift.** The repeating calendar event is fixed to the day she created
       it; if she waters late, the app's due date moves but the calendar's does not. Push
       notifications would fix this; otherwise, a "Refresh calendar" nudge when they diverge.
-- [ ] **Snooze / "watered yesterday".** Only "watered now" exists. A long-press or second
-      button to log a watering for yesterday / pick a date.
+- [x] **"Watered yesterday".** On the plant page, "Watered on an earlier day?" logs yesterday,
+      2 days ago or a picked day (with Undo); an older entry never moves "last watered" back.
 
 ## Data safety
 

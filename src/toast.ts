@@ -29,10 +29,10 @@ export function useToast(): Toast | null {
 }
 
 /** "Watered" with a few seconds to take it back, for mistaken taps. */
-export async function waterWithUndo(plantId: number, name: string) {
-  const u = await markWatered(plantId)
+export async function waterWithUndo(plantId: number, name: string, at?: number, when?: string) {
+  const u = await markWatered(plantId, at)
   showToast({
-    text: `Watered ${name}.`,
+    text: when ? `Logged ${name} as watered ${when}.` : `Watered ${name}.`,
     cls: 'ok',
     action: { label: 'Undo', run: () => { undoWatering(u); showToast(null) } },
   }, 6000)

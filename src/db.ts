@@ -108,12 +108,13 @@ export function startOfDay(t: number): number {
   return d.getTime()
 }
 
-/** Log a watering. Returns what `undoWatering` needs to take it back. */
+/** Log a watering (now, or `at` for an earlier day). Returns what `undoWatering` needs to take it back. */
 export async function markWatered(plantId: number, at = Date.now()) {
   return db.transaction('rw', db.plants, db.waterings, async () => {
     const before = (await db.plants.get(plantId))?.lastWateredAt ?? null
     const wateringId = (await db.waterings.add({ plantId, at })) as number
-    await db.plants.update(plantId, { lastWateredAt: at })
+    // A watering logged for an earlier day never moves "last watered" backwards.
+    await db.plants.update(plantId, { lastWateredAt: Math.max(before ?? 0, at) })
     return { plantId, wateringId, before }
   })
 }
