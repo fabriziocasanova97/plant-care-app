@@ -278,8 +278,10 @@ input:focus, select:focus { border-color: var(--water); outline: none; box-shado
 .nudge > svg { flex: none; width: 22px; height: 22px; color: var(--water); }
 .nudge .btn { flex: none; }
 .nudge .icon-btn { color: var(--muted); width: 40px; height: 40px; margin-left: -4px; }
-.winter-note { display: flex; align-items: center; gap: 6px; margin: -4px 0 0; }
-.winter-note svg { width: 16px; height: 16px; flex: none; color: var(--water); }
+.winter-note { margin: 8px 0 0; }
+.winter-note p { margin: 0 0 6px; }
+.winter-note svg { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; color: var(--water); }
+.winter-note q { font-style: italic; }
 
 /* Switch rows (winter mode, keep-an-eye flag) */
 .switch-row { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; position: relative; }
@@ -374,6 +376,7 @@ textarea:focus { border-color: var(--water); outline: none; box-shadow: 0 0 0 3p
 
 /* App-wide message strip, optionally with an action ("Undo") */
 .toast { display: flex; align-items: center; gap: 12px; }
+.toast-hint { opacity: .75; }
 .toast-action {
   flex: none; min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 0; cursor: pointer;
   background: var(--green); color: var(--on-green); font-weight: 700;

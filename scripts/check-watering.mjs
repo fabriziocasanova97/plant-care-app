@@ -16,7 +16,9 @@ for (const w of read('watering-sourced.json').plants) {
   const text = norm(p.description.join(' '))
   if (!w.quotes?.length) errors.push(`${w.slug}: no quote`)
   for (const q of w.quotes ?? []) if (!text.includes(norm(q))) errors.push(`${w.slug}: quote not found in profile: "${q}"`)
-  if (w.summerDays === undefined && w.winterDays === undefined) errors.push(`${w.slug}: no days`)
+  if (w.seasonOnly) {
+    if (w.summerDays !== undefined || w.winterDays !== undefined) errors.push(`${w.slug}: seasonOnly entries give no days`)
+  } else if (w.summerDays === undefined && w.winterDays === undefined) errors.push(`${w.slug}: no days`)
   for (const k of ['summerDays', 'winterDays']) {
     if (w[k] !== undefined && !(Number.isInteger(w[k]) && w[k] >= 1 && w[k] <= 60)) errors.push(`${w.slug}: bad ${k}`)
   }

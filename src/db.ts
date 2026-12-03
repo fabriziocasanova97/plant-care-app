@@ -10,7 +10,7 @@ export interface Plant {
   /** Latest photo, shown in lists. The full history is in `photos`. */
   photo: Blob | null
   intervalDays: number
-  /** Days between waterings while winter mode is on, when she uses NC State's winter number. Unset: winter mode stretches `intervalDays` by her percentage. */
+  /** Days between waterings while winter mode is on: NC State's winter number, when she uses it. Unset: winter mode doesn't change this plant. */
   winterIntervalDays?: number
   /** She tapped "Keep mine" on NC State's suggested interval. */
   suggestionDismissed?: boolean
@@ -71,29 +71,28 @@ db.version(2).stores({
 const DAY = 24 * 60 * 60 * 1000
 
 /**
- * Days between waterings once winter mode is applied. `winterFactor` is 0 when winter mode is
- * off, else the extra fraction she chose (0.5 = intervals 50% longer). A plant with its own
- * winter interval uses that instead of the percentage.
+ * Days between waterings. With winter mode on, a plant with a winter interval (NC State's winter
+ * number) uses it; every other plant keeps its usual interval, because no source gives one.
  */
-export function effectiveInterval(p: Plant, winterFactor = 0): number {
-  if (winterFactor > 0 && p.winterIntervalDays) return p.winterIntervalDays
-  return Math.max(1, Math.round(p.intervalDays * (1 + winterFactor)))
+export function effectiveInterval(p: Plant, winter = false): number {
+  if (winter && p.winterIntervalDays) return p.winterIntervalDays
+  return Math.max(1, p.intervalDays)
 }
 
-export function nextDue(p: Plant, winterFactor = 0): number | null {
-  return p.lastWateredAt === null ? null : p.lastWateredAt + effectiveInterval(p, winterFactor) * DAY
+export function nextDue(p: Plant, winter = false): number | null {
+  return p.lastWateredAt === null ? null : p.lastWateredAt + effectiveInterval(p, winter) * DAY
 }
 
 /** Whole calendar days until due (so a 1-hour DST shift doesn't matter); negative means overdue, null means never watered. */
-export function daysUntilDue(p: Plant, winterFactor = 0, now = Date.now()): number | null {
-  const due = nextDue(p, winterFactor)
+export function daysUntilDue(p: Plant, winter = false, now = Date.now()): number | null {
+  const due = nextDue(p, winter)
   if (due === null) return null
   return Math.round((startOfDay(due) - startOfDay(now)) / DAY)
 }
 
 /** Needs attention today: overdue, due today, or never watered. */
-export function isDue(p: Plant, winterFactor = 0, now = Date.now()): boolean {
-  const d = daysUntilDue(p, winterFactor, now)
+export function isDue(p: Plant, winter = false, now = Date.now()): boolean {
+  const d = daysUntilDue(p, winter, now)
   return d === null || d <= 0
 }
 
@@ -184,7 +183,7 @@ export async function setSetting(key: string, value: string) {
 
 // Winter mode: Nov–Feb in Virginia. The app only nudges; she decides.
 export const WINTER_MONTHS = new Set([10, 11, 0, 1])
-export const WINTER_EXTRA_DEFAULT = 50
+// The old 'winterExtra' setting (a percentage no source gives) may still be saved; nothing reads it.
 
 /** A key for the current winter season, e.g. "winter-2026", for remembering a dismissed nudge. */
 export function seasonKey(now = new Date()): string {

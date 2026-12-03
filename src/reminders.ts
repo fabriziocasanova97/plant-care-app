@@ -2,7 +2,7 @@
 // (worker/, on Cloudflare) up to date with each plant's name and next due date. The server
 // sends one notification at her reminder time on days something is due. Nothing else leaves
 // the phone: no photos, notes or watering history.
-import { db, getSetting, setSetting, nextDue, WINTER_EXTRA_DEFAULT, type Plant } from './db'
+import { db, getSetting, setSetting, nextDue, type Plant } from './db'
 
 /** The Cloudflare worker in worker/. To deploy it, see "Push reminders" in CLAUDE.md (needs CLOUDFLARE_API_TOKEN). */
 const PROD_SERVER = 'https://plant-pal-reminders.fabriziocasanova97.workers.dev'
@@ -45,20 +45,16 @@ const localDate = (t: number) => {
 }
 
 /** What the server needs: each real plant's name and next due day, with winter mode applied. */
-export function snapshot(plants: Plant[], winterFactor: number) {
+export function snapshot(plants: Plant[], winter: boolean) {
   return plants
     .filter((p) => !p.isSample)
     .map((p) => {
-      const due = nextDue(p, winterFactor)
+      const due = nextDue(p, winter)
       return { name: p.nickname, due: due === null ? null : localDate(due) }
     })
 }
 
-async function winterFactor() {
-  if ((await getSetting('winterMode')) !== '1') return 0
-  const extra = Number(await getSetting('winterExtra'))
-  return (Number.isFinite(extra) && extra > 0 ? extra : WINTER_EXTRA_DEFAULT) / 100
-}
+const winterOn = async () => (await getSetting('winterMode')) === '1'
 
 async function post(path: string, body: object) {
   const res = await fetch(REMINDER_SERVER + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
@@ -83,7 +79,7 @@ export async function syncReminders(force = false): Promise<void> {
     subscription: sub.toJSON(),
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
     hour: Number((await getSetting('reminderHour')) ?? 9) || 0,
-    plants: snapshot(await db.plants.toArray(), await winterFactor()),
+    plants: snapshot(await db.plants.toArray(), await winterOn()),
   }
   const fingerprint = JSON.stringify(body)
   if (!force && fingerprint === (await getSetting('pushLastSync'))) return

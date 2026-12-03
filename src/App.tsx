@@ -48,10 +48,10 @@ export default function App() {
   // App icon badge = number of plants due today or overdue (where the browser supports it).
   useEffect(() => {
     if (!plants || !('setAppBadge' in navigator)) return
-    const due = plants.filter((p) => isDue(p, winter.factor)).length
+    const due = plants.filter((p) => isDue(p, winter.on)).length
     const nav = navigator as Navigator & { setAppBadge(n?: number): Promise<void>; clearAppBadge(): Promise<void> }
     ;(due > 0 ? nav.setAppBadge(due) : nav.clearAppBadge()).catch(() => {})
-  }, [plants, winter.factor])
+  }, [plants, winter.on])
 
   // Keep the reminder server's copy of names and due dates current (only when reminders are on;
   // only sends when something changed). Failures are retried on the next change or app open.
@@ -60,7 +60,7 @@ export default function App() {
     if (!plants || reminderSettings === undefined || !reminderSettings.startsWith('1|')) return
     const t = window.setTimeout(() => { syncReminders().catch(() => {}) }, 1500)
     return () => window.clearTimeout(t)
-  }, [plants, winter.factor, reminderSettings])
+  }, [plants, winter.on, reminderSettings])
 
   // Mirror the route into browser history so the Android back button (and swipe-back) navigates
   // inside the app instead of closing it.
@@ -97,7 +97,7 @@ export default function App() {
     <div className="app">
       {toast && (
         <div className={`toast notice ${toast.cls ?? 'ok'}`} role="status" onClick={() => !toast.action && showToast(null)}>
-          <span className="grow">{toast.text}</span>
+          <span className="grow">{toast.text}{toast.cls === 'err' && !toast.action && <small className="toast-hint"> Tap to close.</small>}</span>
           {toast.action && <button type="button" className="toast-action" onClick={toast.action.run}>{toast.action.label}</button>}
         </div>
       )}

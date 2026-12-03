@@ -4,7 +4,7 @@ import type { Route } from '../App'
 import { db, deleteWatering, nextDue, getSetting, startOfDay, effectiveInterval, daysSince, addPhoto, deletePhoto, removePlant, type Photo } from '../db'
 import { waterWithUndo } from '../toast'
 import { useWinter } from '../hooks'
-import { getPlant, sourcedWatering } from '../data/ncsu'
+import { getPlant, sourcedWatering, winterSentences, type NcsuPlant } from '../data/ncsu'
 import { CareInfo } from '../components/CareInfo'
 import { WateringSource } from '../components/WateringSource'
 import { PlantThumb } from '../components/PlantThumb'
@@ -103,11 +103,27 @@ function EarlierWatering({ plantId, name }: { plantId: number; name: string }) {
   )
 }
 
+/** Winter mode is on but this plant has no winter number: say so, and quote what NC State does say. */
+function WinterNote({ ncsu }: { ncsu?: NcsuPlant }) {
+  const quotes = ncsu ? winterSentences(ncsu) : []
+  return (
+    <div className="muted winter-note">
+      <p><SnowIcon /> Winter mode doesn’t change this plant: NC State gives no winter number for it.</p>
+      {quotes.length > 0 && ncsu && (
+        <p>NC State on winter: {quotes.map((q, i) => <q key={i}>{q}</q>)}{' '}
+          <a href={ncsu.url} target="_blank" rel="noreferrer">Source</a></p>
+      )}
+    </div>
+  )
+}
+
 export default function PlantDetail({ id, go }: { id: number; go: (r: Route) => void }) {
   const plant = useLiveQuery(() => db.plants.get(id), [id])
   const log = useLiveQuery(() => db.waterings.where('plantId').equals(id).reverse().sortBy('at'), [id])
   const photos = useLiveQuery(() => db.photos.where('plantId').equals(id).reverse().sortBy('at'), [id])
   const winter = useWinter()
+  // With push reminders on, a calendar event would be a second reminder that doesn't follow real waterings.
+  const pushOn = useLiveQuery(() => getSetting('reminders').then((v) => v === '1'), [])
   const [hour, setHour] = useState(9)
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState('')
@@ -135,7 +151,7 @@ export default function PlantDetail({ id, go }: { id: number; go: (r: Route) => 
   if (plant === undefined || !winter.loaded) return null // still loading from the database
   if (!plant) return <div className="empty">Plant not found.</div>
   const ncsu = plant.ncsuSlug ? getPlant(plant.ncsuSlug) : undefined
-  const f = winter.factor
+  const f = winter.on
   const label = dueLabel(plant, f)
   const every = effectiveInterval(plant, f)
   const hourLabel = formatHour(hour)
@@ -185,7 +201,7 @@ export default function PlantDetail({ id, go }: { id: number; go: (r: Route) => 
     else setViewing(null)
   }
   async function remove() {
-    if (!confirm(`Remove ${plant!.nickname}?`)) return
+    if (!confirm(`Delete ${plant!.nickname} for good?\n\nIts photos, notes and watering history will be erased from this phone. This can’t be undone.`)) return
     await removePlant(id)
     go({ name: 'home' })
   }
@@ -202,7 +218,7 @@ export default function PlantDetail({ id, go }: { id: number; go: (r: Route) => 
     await addPhoto(id, await shrinkImage(file))
   }
   async function removePhoto(p: Photo) {
-    if (!confirm('Delete this photo?')) return
+    if (!confirm('Delete this photo? This can’t be undone.')) return
     await deletePhoto(p.id!)
     closeViewer()
   }
@@ -278,12 +294,14 @@ export default function PlantDetail({ id, go }: { id: number; go: (r: Route) => 
             </div>
           )}
         </WateringSource>
-        {winter.on && plant.winterIntervalDays === undefined && every !== plant.intervalDays && (
-          <p className="muted winter-note"><SnowIcon /> Every {every} days while winter mode is on.</p>
+        {winter.on && plant.winterIntervalDays === undefined && <WinterNote ncsu={ncsu} />}
+        {pushOn === false && (
+          <>
+            <button className="btn block mt" onClick={addToCalendar}><CalendarIcon /> Add reminder to Calendar</button>
+            {calendarNote && <p className="notice ok mt">{calendarNote}</p>}
+            <p className="muted">Adds an event every {every} days at {hourLabel}. It won’t move when you water early or late.</p>
+          </>
         )}
-        <button className="btn block mt" onClick={addToCalendar}><CalendarIcon /> Add reminder to Calendar</button>
-        {calendarNote && <p className="notice ok mt">{calendarNote}</p>}
-        <p className="muted">Repeats every {every} days with an alert at {hourLabel}. If you change the interval, add it again.</p>
       </div>
 
       <div className="card">
@@ -335,7 +353,7 @@ export default function PlantDetail({ id, go }: { id: number; go: (r: Route) => 
         </ul>
       )}
 
-      <button className="btn small danger" style={{ marginTop: 24 }} onClick={remove}>Remove plant</button>
+      <button className="btn small danger" style={{ marginTop: 24 }} onClick={remove}>Delete plant</button>
 
       {viewing && <PhotoViewer photo={viewing} onClose={closeViewer} onDelete={() => removePhoto(viewing)} />}
     </div>

@@ -124,6 +124,11 @@ export function careSentences(p: NcsuPlant): string[] {
   return p.description.flatMap(splitSentences).filter((s) => CARE_WORDS.test(s))
 }
 
+/** Care sentences that mention winter, word for word (for plants with no winter number). */
+export function winterSentences(p: NcsuPlant): string[] {
+  return careSentences(p).filter((s) => /\bwinter\b/i.test(s))
+}
+
 /** Description paragraphs with the care sentences removed, so nothing is shown twice. */
 export function descriptionParagraphs(p: NcsuPlant): string[] {
   return p.description
@@ -144,6 +149,10 @@ export interface SourcedWatering {
   slug: string
   summerDays?: number
   winterDays?: number
+  /** The quote gives a range; the days are its shorter end. */
+  fromRange?: boolean
+  /** The quote is for part of the year only (e.g. a summer rest), so no number is suggested. */
+  seasonOnly?: boolean
   quotes: string[]
 }
 

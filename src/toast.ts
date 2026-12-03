@@ -12,10 +12,11 @@ let current: Toast | null = null
 let timer: number | undefined
 const listeners = new Set<(t: Toast | null) => void>()
 
+/** Shows a message for `ms`. Errors stay until she taps them, so there's time to read them. */
 export function showToast(t: Toast | null, ms = 5000) {
   current = t
   window.clearTimeout(timer)
-  if (t) timer = window.setTimeout(() => showToast(null), ms)
+  if (t && t.cls !== 'err') timer = window.setTimeout(() => showToast(null), ms)
   listeners.forEach((l) => l(current))
 }
 
@@ -35,5 +36,5 @@ export async function waterWithUndo(plantId: number, name: string, at?: number, 
     text: when ? `Logged ${name} as watered ${when}.` : `Watered ${name}.`,
     cls: 'ok',
     action: { label: 'Undo', run: () => { undoWatering(u); showToast(null) } },
-  }, 6000)
+  }, 10000)
 }

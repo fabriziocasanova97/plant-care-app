@@ -11,8 +11,6 @@ import { testIdentification, BUILT_IN_KEY } from '../plantnet'
 import { BackupCard } from '../components/BackupCard'
 import { RemindersCard } from '../components/RemindersCard'
 
-const WINTER_OPTIONS = [25, 50, 100]
-
 export default function Settings(_: { go: (r: Route) => void }) {
   const [key, setKey] = useState('')
   /** True once she types in the key field; until then the field mirrors the saved key. */
@@ -123,26 +121,12 @@ export default function Settings(_: { go: (r: Route) => void }) {
         <h3>Winter mode</h3>
         <label className="switch-row">
           <span>
-            <strong>Water less often</strong>
-            <small>Every watering interval gets longer while this is on. Plants with their own winter interval use that instead.</small>
+            <strong>Use NC State’s winter watering</strong>
+            <small>Plants with an “In winter” number on their page switch to it. Other plants don’t change, because NC State gives no winter number for them.</small>
           </span>
           <input type="checkbox" role="switch" checked={winter.on} onChange={(e) => setSetting('winterMode', e.target.checked ? '1' : '0')} />
           <i aria-hidden="true" />
         </label>
-        {winter.on && (
-          <div className="field">
-            <span>How much longer</span>
-            <div className="chips" role="radiogroup" aria-label="How much longer">
-              {WINTER_OPTIONS.map((pct) => (
-                <button key={pct} type="button" role="radio" aria-checked={winter.extra === pct}
-                  className={`chip ${winter.extra === pct ? 'on' : ''}`} onClick={() => setSetting('winterExtra', String(pct))}>
-                  +{pct}%
-                </button>
-              ))}
-            </div>
-            <p className="muted">So every 7 days becomes every {Math.round(7 * (1 + winter.extra / 100))} days.</p>
-          </div>
-        )}
       </div>
 
       <div className="card">

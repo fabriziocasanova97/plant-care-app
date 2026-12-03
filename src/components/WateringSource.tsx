@@ -20,8 +20,11 @@ export function WateringSource({ plant, sourced, children }: { plant?: NcsuPlant
       <p>
         {sourced.summerDays !== undefined && <>Suggested: <b>{days(sourced.summerDays)}</b>. </>}
         {sourced.winterDays !== undefined && <>In winter: <b>{days(sourced.winterDays)}</b>. </>}
-        {sourced.summerDays === undefined && 'No number for the rest of the year, so that one is your choice. '}
-        {sourced.winterDays === undefined && 'No winter number, so winter mode stretches it as usual. '}
+        {sourced.fromRange && 'That’s the shorter end of NC State’s range. '}
+        {sourced.seasonOnly
+          ? 'That’s for part of the year only, so it isn’t used as an everyday number. The interval is your choice: check the soil and adjust it. '
+          : sourced.summerDays === undefined && 'No number for the rest of the year, so that one is your choice. '}
+        {!sourced.seasonOnly && sourced.winterDays === undefined && sourced.summerDays !== undefined && 'No winter number, so winter mode doesn’t change it. '}
       </p>
       {children}
       {plant && <a href={plant.url} target="_blank" rel="noreferrer">Source: {SOURCE_NAME}</a>}

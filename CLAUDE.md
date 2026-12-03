@@ -68,8 +68,11 @@ After deploying, confirm the new bundle is live by checking that the new
 ## Known gaps
 
 - Only 16 of 426 NC State profiles state a watering frequency (`src/data/watering-sourced.json`,
-  checked by `scripts/check-watering.mjs`). Every other plant starts at 7 days, labelled as a
+  checked by `scripts/check-watering.mjs`); 2 of those are for part of the year only
+  (`seasonOnly`), so 14 suggest a number. Every other plant starts at 7 days, labelled as a
   starting point, not advice.
+- Winter mode changes only plants with NC State's winter number (`winterIntervalDays`). Others
+  keep their interval; there is no percentage stretch (the old `winterExtra` setting is unused).
 - Push reminders: `worker/` is a Cloudflare Worker (plant-pal-reminders.fabriziocasanova97.workers.dev)
   holding each phone's push subscription, plant names and next due dates in KV; an hourly cron
   sends one notification at the phone's reminder hour. Deploy it from `worker/` with
