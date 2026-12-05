@@ -13,8 +13,8 @@ export default defineConfig({
         name: 'Plant Pal',
         short_name: 'Plant Pal',
         description: 'Watering reminders and plant care from NC State Extension',
-        theme_color: '#2f6b3a',
-        background_color: '#f6f4ee',
+        theme_color: '#eef1e7',
+        background_color: '#eef1e7',
         display: 'standalone',
         start_url: '/plant-care-app/',
         icons: [

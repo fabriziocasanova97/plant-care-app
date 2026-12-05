@@ -12,7 +12,7 @@ import { showToast, useToast, type Toast } from './toast'
 import { syncReminders } from './reminders'
 
 const SETUP_MESSAGES: Record<Exclude<SetupResult, null | 'declined'>, Toast> = {
-  saved: { text: 'Photo identification is ready. Tap Scan to try it.', cls: 'ok' },
+  saved: { text: 'Photo identification is ready. Tap Add to try it.', cls: 'ok' },
   same: { text: 'Photo identification was already set up on this phone.', cls: 'ok' },
   invalid: { text: 'That setup link looks incomplete. Ask for a new one, or paste the key in Settings.', cls: 'err' },
 }
@@ -77,7 +77,7 @@ export default function App() {
   }, [])
 
   // History holds at most two entries: the list, and a plant page on top of it. So back from
-  // a plant always returns to My plants (even right after adding it from Scan), and back
+  // a plant always returns to My plants (even right after adding it from Add), and back
   // from a tab leaves the app instead of walking through every tab tap.
   const go = (r: Route) => {
     const onTop = isTopEntry()
@@ -110,7 +110,7 @@ export default function App() {
           <LeafIcon />My plants
         </button>
         <button className={route.name === 'add' ? 'active' : ''} aria-current={route.name === 'add' ? 'page' : undefined} onClick={() => go({ name: 'add' })}>
-          <CameraIcon />Scan
+          <CameraIcon />Add
         </button>
         <button className={route.name === 'settings' ? 'active' : ''} aria-current={route.name === 'settings' ? 'page' : undefined} onClick={() => go({ name: 'settings' })}>
           <GearIcon />Settings

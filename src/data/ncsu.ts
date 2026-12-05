@@ -169,7 +169,7 @@ export function descriptionParagraphs(p: NcsuPlant): string[] {
 }
 
 export function toxicityTags(p: NcsuPlant): string[] {
-  return p.tags.filter((t) => /toxic|poison/.test(t)).map((t) => '#' + t.replace(/-/g, ' '))
+  return p.tags.filter((t) => /toxic|poison/.test(t)).map((t) => t.replace(/-/g, ' '))
 }
 
 

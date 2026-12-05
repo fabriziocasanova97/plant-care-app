@@ -53,7 +53,7 @@ export function BackupCard() {
       </p>
       <p className="muted">{last ? `Last backup: ${dateLabel(last)}.` : 'No backup yet.'}</p>
       <input ref={fileInput} className="hidden-input" type="file" onChange={(e) => { restore(e.target.files?.[0]); e.target.value = '' }} />
-      <div className="row">
+      <div className="stack">
         <button className="btn primary" onClick={save} disabled={busy}>Save a backup</button>
         <button className="btn" onClick={() => fileInput.current?.click()} disabled={busy}>Restore from a backup</button>
       </div>

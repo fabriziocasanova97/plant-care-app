@@ -24,12 +24,14 @@ export function RemindersCard() {
   return (
     <div className="card">
       <h3>Reminders</h3>
-      <label className="field" style={{ marginTop: 0 }}>
-        <span>Reminder time</span>
-        <select value={hour} onChange={(e) => setSetting('reminderHour', e.target.value)}>
-          {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{formatHour(h)}</option>)}
-        </select>
-      </label>
+      {support !== 'not-installed' && (
+        <label className="field" style={{ marginTop: 0 }}>
+          <span>Reminder time</span>
+          <select value={hour} onChange={(e) => setSetting('reminderHour', e.target.value)}>
+            {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{formatHour(h)}</option>)}
+          </select>
+        </label>
+      )}
 
       {support === 'not-installed' && (
         <p className="muted">To get notifications on iPhone, add Plant Pal to your Home Screen first (in Safari: Share, then “Add to Home Screen”) and open it from there.</p>

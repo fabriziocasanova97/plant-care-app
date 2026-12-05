@@ -135,6 +135,8 @@ export default function PlantDetail({ id, go }: { id: number; go: (r: Route) => 
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState('')
   const [note, setNote] = useState<string | null>(null)
+  const [noteSaved, setNoteSaved] = useState(false)
+  const savedTimer = useRef<number>()
   const [calendarNote, setCalendarNote] = useState<string | null>(null)
   const [viewing, setViewing] = useState<Photo | null>(null)
   const photoInput = useRef<HTMLInputElement>(null)
@@ -201,7 +203,11 @@ export default function PlantDetail({ id, go }: { id: number; go: (r: Route) => 
     if (pendingNote.current === null) return
     const text = pendingNote.current.trim()
     pendingNote.current = null
-    db.plants.update(id, { note: text })
+    db.plants.update(id, { note: text }).then(() => {
+      setNoteSaved(true)
+      window.clearTimeout(savedTimer.current)
+      savedTimer.current = window.setTimeout(() => setNoteSaved(false), 2000)
+    })
   }
   function onNoteChange(text: string) {
     setNote(text)
@@ -278,7 +284,7 @@ export default function PlantDetail({ id, go }: { id: number; go: (r: Route) => 
             <div className="muted">Next watering</div>
             <span className={`pill ${label.cls}`}>{label.text}</span>
           </div>
-          <button className="btn water" onClick={() => waterWithUndo(id, plant.nickname)}><DropIcon /> Watered now</button>
+          <button className="btn water" onClick={() => waterWithUndo(id, plant.nickname)}><DropIcon /> Watered</button>
         </div>
         {plant.lastWateredAt !== null && <p className="muted mt">Last watered {agoLabel(plant.lastWateredAt)}.</p>}
         <EarlierWatering plantId={id} name={plant.nickname} />
@@ -332,8 +338,9 @@ export default function PlantDetail({ id, go }: { id: number; go: (r: Route) => 
         </label>
         <label className="field">
           <span>My notes</span>
-          <textarea rows={2} placeholder="Where it lives, what you’ve noticed…" value={note ?? plant.note ?? ''}
+          <textarea rows={4} placeholder="Where it lives, what you’ve noticed…" value={note ?? plant.note ?? ''}
             onChange={(e) => onNoteChange(e.target.value)} onBlur={flushNote} />
+          {noteSaved && <small className="muted saved-note" role="status">Saved</small>}
         </label>
       </div>
 
@@ -356,13 +363,12 @@ export default function PlantDetail({ id, go }: { id: number; go: (r: Route) => 
       )}
 
       <h2>Watering log</h2>
-      {log && log.length === 0 && <p className="muted">No waterings logged yet. Tap “Watered now” the first time you water it.</p>}
+      {log && log.length === 0 && <p className="muted">No waterings logged yet. Tap “Watered” the first time you water it.</p>}
       {log && log.length > 0 && (
         <ul className="log card">
           {log.map((w) => (
             <li key={w.id}>
               <span className="grow">{new Date(w.at).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
-              <span className="muted">{new Date(w.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</span>
               <button type="button" className="icon-btn small" aria-label="Delete this entry"
                 onClick={() => { if (confirm('Delete this watering from the log?')) deleteWatering(w.id!) }}><CloseIcon /></button>
             </li>

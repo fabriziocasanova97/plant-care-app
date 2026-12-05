@@ -99,7 +99,7 @@ function Row({ p, f, go }: { p: Plant; f: boolean; go: (r: Route) => void }) {
         <PlantThumb photo={p.photo} />
         <div className="grow">
           <div className="title">
-            {p.attention && <FlagIcon className="flag" aria-label="Flagged" />}
+            {p.attention && <FlagIcon className="flag" aria-hidden={false} role="img" aria-label="Flagged" />}
             {p.nickname}
             {p.isSample && <span className="tag test">Test</span>}
           </div>

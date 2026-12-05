@@ -72,7 +72,7 @@ export default function Settings(_: { go: (r: Route) => void }) {
       await setSetting('plantnetKey', fromLink)
       setKey(fromLink)
       setKeyEdited(false)
-      showToast({ text: 'Photo identification is ready. Tap Scan to try it.', cls: 'ok' })
+      showToast({ text: 'Photo identification is ready. Tap Add to try it.', cls: 'ok' })
       return
     }
     setKey(text)
@@ -106,16 +106,9 @@ export default function Settings(_: { go: (r: Route) => void }) {
     <div>
       <div className="screen-head"><h1>Settings</h1></div>
 
-      <div className="card">
-        <h3>Try it out</h3>
-        <p className="muted" style={{ marginTop: 0 }}>Three made-up plants with invented dates, notes and photos, each marked “Test”. Removing them never touches your own plants.</p>
-        <div className="row">
-          <button className="btn" onClick={addSamples} disabled={loadingSamples}>{loadingSamples ? 'Adding…' : sampleCount ? 'Reset test plants' : 'Add 3 test plants'}</button>
-          {!!sampleCount && <button className="btn danger" onClick={clearSamplePlants}>Remove test plants</button>}
-        </div>
-      </div>
-
       <RemindersCard />
+
+      <BackupCard />
 
       <div className="card">
         <h3>Winter mode</h3>
@@ -129,6 +122,23 @@ export default function Settings(_: { go: (r: Route) => void }) {
         </label>
       </div>
 
+      <div className="card quiet">
+        <h3>Where the information comes from</h3>
+        <p>Plant care notes are copied word for word from the <a href={dataset.sourceUrl} target="_blank" rel="noreferrer">{dataset.source}</a> ({dataset.plants.length} houseplant profiles, copied {new Date(dataset.fetchedAt).toLocaleDateString()}). Every plant page links to its source.</p>
+        <p>Photo identification is by <a href="https://plantnet.org" target="_blank" rel="noreferrer">Pl@ntNet</a>.</p>
+        <p className="muted">Test photo: “Spider Plant, houseplant view” by Joanne Kollar (Pitt County), <a href="https://plants.ces.ncsu.edu/plants/chlorophytum-comosum/" target="_blank" rel="noreferrer">NC State Extension</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>.</p>
+        <p>Watering intervals are yours to set. When an NC State profile says how often to water (16 of them do), the plant page quotes that sentence, links to it and offers it as a suggestion. For every other plant no source gives a number, and the app says so.</p>
+      </div>
+
+      <div className="card quiet">
+        <h3>Install on your phone</h3>
+        <p><b>iPhone:</b> in Safari tap Share, then “Add to Home Screen”.</p>
+        <p><b>Android:</b> in Chrome open the menu, then “Add to Home screen”.</p>
+        <p className="muted">All your plants and photos are stored on this phone only.</p>
+      </div>
+      {/* For Fabrizio, not her: folded away at the bottom. Open when photo ID still needs a key. */}
+      <details className="setup-tools" open={!BUILT_IN_KEY && savedKey === ''}>
+        <summary>Setup tools</summary>
       <div className="card">
         <h3>Photo identification</h3>
         {savedKey === undefined ? null /* still loading: show neither, so nothing flashes */ : BUILT_IN_KEY && !savedKey && !showKeyField ? (
@@ -165,22 +175,16 @@ export default function Settings(_: { go: (r: Route) => void }) {
         {keyEdited && <button className="btn primary block mt" onClick={save}>{saved ? 'Saved' : 'Save key'}</button>}
       </div>
 
-      <BackupCard />
-
-      <div className="card quiet">
-        <h3>Where the information comes from</h3>
-        <p>Plant care notes are copied word for word from the <a href={dataset.sourceUrl} target="_blank" rel="noreferrer">{dataset.source}</a> ({dataset.plants.length} houseplant profiles, copied {new Date(dataset.fetchedAt).toLocaleDateString()}). Every plant page links to its source.</p>
-        <p>Photo identification is by <a href="https://plantnet.org" target="_blank" rel="noreferrer">Pl@ntNet</a>.</p>
-        <p className="muted">Test photo: “Spider Plant, houseplant view” by Joanne Kollar (Pitt County), <a href="https://plants.ces.ncsu.edu/plants/chlorophytum-comosum/" target="_blank" rel="noreferrer">NC State Extension</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>.</p>
-        <p>Watering intervals are yours to set. When an NC State profile says how often to water (16 of them do), the plant page quotes that sentence, links to it and offers it as a suggestion. For every other plant no source gives a number, and the app says so.</p>
+      <div className="card">
+        <h3>Try it out</h3>
+        <p className="muted" style={{ marginTop: 0 }}>Three made-up plants with invented dates, notes and photos, each marked “Test”. Removing them never touches your own plants.</p>
+        <div className="stack">
+          <button className="btn" onClick={addSamples} disabled={loadingSamples}>{loadingSamples ? 'Adding…' : sampleCount ? 'Reset test plants' : 'Add 3 test plants'}</button>
+          {!!sampleCount && <button className="btn danger" onClick={clearSamplePlants}>Remove test plants</button>}
+        </div>
       </div>
 
-      <div className="card quiet">
-        <h3>Install on your phone</h3>
-        <p><b>iPhone:</b> in Safari tap Share, then “Add to Home Screen”.</p>
-        <p><b>Android:</b> in Chrome open the menu, then “Add to Home screen”.</p>
-        <p className="muted">All your plants and photos are stored on this phone only.</p>
-      </div>
+      </details>
     </div>
   )
 }
