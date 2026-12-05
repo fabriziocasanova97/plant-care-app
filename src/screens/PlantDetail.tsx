@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import type { Route } from '../App'
 import { db, deleteWatering, nextDue, getSetting, startOfDay, effectiveInterval, daysSince, addPhoto, deletePhoto, removePlant, type Photo } from '../db'
-import { waterWithUndo } from '../toast'
+import { waterWithUndo, showToast } from '../toast'
 import { useWinter } from '../hooks'
 import { getPlant, sourcedWatering, winterSentences, type NcsuPlant } from '../data/ncsu'
 import { CareInfo } from '../components/CareInfo'
@@ -77,12 +77,23 @@ function dayAt(daysAgo: number): number {
 /** For when she watered but forgot to tap: log it for yesterday or an earlier day. */
 function EarlierWatering({ plantId, name }: { plantId: number; name: string }) {
   const [open, setOpen] = useState(false)
-  const log = (daysAgo: number, when: string) => { waterWithUndo(plantId, name, dayAt(daysAgo), when); setOpen(false) }
+  const [picked, setPicked] = useState('')
+  const log = (daysAgo: number, when: string) => { waterWithUndo(plantId, name, dayAt(daysAgo), when); setOpen(false); setPicked('') }
+  // The date is logged only after "Log it", since the iPhone date wheel changes on every flick.
+  const logPicked = () => {
+    if (!picked) return
+    const [y, m, d] = picked.split('-').map(Number)
+    const day = new Date(y, m - 1, d, 12)
+    const daysAgo = Math.round((startOfDay(Date.now()) - startOfDay(day.getTime())) / 86_400_000)
+    if (daysAgo < 0) return
+    log(daysAgo, daysAgo === 0 ? 'today' : daysAgo === 1 ? 'yesterday' : `on ${day.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`)
+  }
   if (!open) return <button type="button" className="link-btn" onClick={() => setOpen(true)}>Watered on an earlier day?</button>
   const today = new Date()
   const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   return (
     <div className="earlier">
+      <p className="earlier-q"><strong>When did you water it?</strong></p>
       <div className="row">
         <button type="button" className="btn small" onClick={() => log(1, 'yesterday')}>Yesterday</button>
         <button type="button" className="btn small" onClick={() => log(2, '2 days ago')}>2 days ago</button>
@@ -90,14 +101,10 @@ function EarlierWatering({ plantId, name }: { plantId: number; name: string }) {
       </div>
       <label className="field">
         <span>Or pick the day</span>
-        <input type="date" max={iso(today)} onChange={(e) => {
-          if (!e.target.value) return
-          const [y, m, d] = e.target.value.split('-').map(Number)
-          const picked = new Date(y, m - 1, d, 12)
-          const daysAgo = Math.round((startOfDay(Date.now()) - startOfDay(picked.getTime())) / 86_400_000)
-          if (daysAgo < 0) return
-          log(daysAgo, daysAgo === 0 ? 'today' : `on ${picked.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`)
-        }} />
+        <div className="row">
+          <input type="date" max={iso(today)} value={picked} onChange={(e) => setPicked(e.target.value)} />
+          <button type="button" className="btn small primary" disabled={!picked} onClick={logPicked}>Log it</button>
+        </div>
       </label>
     </div>
   )
@@ -168,12 +175,22 @@ export default function PlantDetail({ id, go }: { id: number; go: (r: Route) => 
   async function updateWinterInterval(d: number | undefined) {
     await db.plants.update(id, { winterIntervalDays: d === undefined ? undefined : clamp(d) })
   }
+  // Says exactly what the button will change, e.g. "Use every 14 days (30 in winter)".
+  const suggestLabel = !sourced ? '' : sourced.summerDays !== undefined
+    ? `Use every ${sourced.summerDays} day${sourced.summerDays === 1 ? '' : 's'}${sourced.winterDays !== undefined ? ` (${sourced.winterDays} in winter)` : ''}`
+    : `Use ${sourced.winterDays} days in winter`
   async function useSuggested() {
     if (!sourced) return
+    const before = { intervalDays: plant!.intervalDays, winterIntervalDays: plant!.winterIntervalDays }
     await db.plants.update(id, {
       ...(sourced.summerDays !== undefined && { intervalDays: sourced.summerDays }),
       ...(sourced.winterDays !== undefined && { winterIntervalDays: sourced.winterDays }),
     })
+    showToast({
+      text: 'Now using NC State’s number.',
+      cls: 'ok',
+      action: { label: 'Undo', run: () => { db.plants.update(id, before); showToast(null) } },
+    }, 10000)
   }
   async function saveName() {
     await db.plants.update(id, { nickname: name.trim() || plant!.nickname })
@@ -282,15 +299,15 @@ export default function PlantDetail({ id, go }: { id: number; go: (r: Route) => 
                 <strong>{plant.winterIntervalDays} day{plant.winterIntervalDays === 1 ? '' : 's'}</strong>
                 <button type="button" aria-label="More days in winter" onClick={() => updateWinterInterval(plant.winterIntervalDays! + 1)}>+</button>
               </div>
-              <button type="button" className="btn small" onClick={() => updateWinterInterval(undefined)}>Remove</button>
+              <button type="button" className="btn small" onClick={() => updateWinterInterval(undefined)}>Stop using it</button>
             </div>
           </div>
         )}
         <WateringSource plant={ncsu} sourced={sourced}>
           {differs && !plant.suggestionDismissed && (
-            <div className="row">
-              <button type="button" className="btn small primary" onClick={useSuggested}>Use suggested interval</button>
-              <button type="button" className="btn small" onClick={() => db.plants.update(id, { suggestionDismissed: true })}>Keep mine</button>
+            <div className="stack">
+              <button type="button" className="btn small primary" onClick={useSuggested}>{suggestLabel}</button>
+              <button type="button" className="btn small" onClick={() => db.plants.update(id, { suggestionDismissed: true })}>Keep my number</button>
             </div>
           )}
         </WateringSource>

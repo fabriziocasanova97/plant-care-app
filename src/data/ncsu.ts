@@ -69,12 +69,39 @@ export function displayName(p: NcsuPlant, query = ''): string {
   return p.commonNames.find((c) => !norm(c).startsWith(genus) && !synonyms.has(norm(c))) ?? p.commonNames[0] ?? p.scientificName
 }
 
+/**
+ * Plants matching a name, best first: an exact or leading name ("snake" → Snake Plant), then a
+ * Latin name starting with it, then a word starting with it, then anywhere. Ties go to profiles
+ * with more common names, which tend to be the familiar plants (Monstera deliciosa before its rarer cousins).
+ */
 export function searchPlants(query: string, limit = 20): NcsuPlant[] {
   const q = norm(query)
   if (!q) return []
+  const rank = (p: NcsuPlant): number => {
+    const sci = norm(p.scientificName)
+    const common = p.commonNames.map(norm)
+    const preferred = p.preferredCommonName ? norm(p.preferredCommonName) : ''
+    if (sci === q || sci.split(' ')[0] === q || common.includes(q) || preferred.startsWith(q)) return 0
+    if (common.some((c) => c.startsWith(q))) return 1
+    if (sci.startsWith(q)) return 2
+    if ([sci, ...common].some((n) => n.split(' ').some((w) => w.startsWith(q)))) return 3
+    if (sci.includes(q) || common.some((c) => c.includes(q))) return 4
+    return -1
+  }
   return dataset.plants
-    .filter((p) => norm(p.scientificName).includes(q) || p.commonNames.some((c) => norm(c).includes(q)))
+    .map((p) => ({ p, r: rank(p) }))
+    .filter((x) => x.r >= 0)
+    .sort((a, b) => a.r - b.r || b.p.commonNames.length - a.p.commonNames.length)
     .slice(0, limit)
+    .map((x) => x.p)
+}
+
+/** Title and subtitle for a search result: the Latin name leads when that's what she typed. */
+export function resultNames(p: NcsuPlant, query: string): { title: string; sub: string } {
+  const q = norm(query)
+  const commonHit = p.commonNames.some((c) => norm(c).includes(q))
+  if (!commonHit && norm(p.scientificName).includes(q)) return { title: p.scientificName, sub: displayName(p) }
+  return { title: displayName(p, query), sub: p.scientificName }
 }
 
 /** The attributes most useful for care, in display order. Only keys that exist on the plant are returned. */
@@ -122,6 +149,11 @@ const splitSentences = (text: string) => text.split(/(?<=[.!?])\s+(?=[A-Z•])/)
 /** Sentences in the description that talk about water, light, humidity, temperature or fertilizer. */
 export function careSentences(p: NcsuPlant): string[] {
   return p.description.flatMap(splitSentences).filter((s) => CARE_WORDS.test(s))
+}
+
+/** Care sentences about watering or soil moisture, word for word (for plants with no number of days). */
+export function wateringSentences(p: NcsuPlant): string[] {
+  return careSentences(p).filter((s) => /\b(water(s|ed|ing)?|soil)\b/i.test(s) && !/humid/i.test(s))
 }
 
 /** Care sentences that mention winter, word for word (for plants with no winter number). */

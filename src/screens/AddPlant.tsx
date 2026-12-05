@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Route } from '../App'
 import { db } from '../db'
 import { identifyWithFallback, shrinkImage, getPlantnetKey, type Candidate } from '../plantnet'
-import { findByScientificName, searchPlants, displayName, sourcedWatering, type NcsuPlant } from '../data/ncsu'
+import { findByScientificName, searchPlants, resultNames, sourcedWatering, type NcsuPlant } from '../data/ncsu'
 import { CareInfo } from '../components/CareInfo'
 import { WateringSource } from '../components/WateringSource'
 import { PlantThumb } from '../components/PlantThumb'
@@ -105,7 +105,7 @@ export default function AddPlant({ go }: { go: (r: Route) => void }) {
     setChosen({ score: 1, scientificName: p.scientificName, commonNames: p.commonNames, genus: '', family: '' })
     setNcsu({ plant: p, match: 'species' })
     setDays(sourcedWatering(p.slug)?.summerDays ?? DEFAULT_DAYS)
-    setNickname(displayName(p, manualQuery))
+    setNickname(resultNames(p, manualQuery).title)
     setStep('details')
   }
 
@@ -191,8 +191,8 @@ export default function AddPlant({ go }: { go: (r: Route) => void }) {
           {manualResults.map((p) => (
             <button key={p.slug} className="candidate" onClick={() => chooseManual(p)}>
               <span className="grow">
-                <div className="title">{displayName(p, manualQuery)}</div>
-                <div className="muted sci">{p.scientificName}</div>
+                <div className="title">{resultNames(p, manualQuery).title}</div>
+                <div className={`muted ${resultNames(p, manualQuery).sub === p.scientificName ? 'sci' : ''}`}>{resultNames(p, manualQuery).sub}</div>
               </span>
             </button>
           ))}

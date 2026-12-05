@@ -27,17 +27,17 @@ function remainingFraction(p: Plant, winter: boolean): number | null {
  * A once-per-season nudge: turn winter mode on in Nov–Feb, off in the growing season. Winter mode
  * only changes plants that have NC State's winter number, so with none of those there's no nudge.
  */
-function WinterNudge({ plants }: { plants: Plant[] }) {
-  const winter = useWinter()
-  const season = seasonKey()
-  // '' = never dismissed; undefined = still loading (a missing row must not read as "loading" forever).
-  const dismissed = useLiveQuery(() => db.settings.get('winterNudge').then((r) => r?.value ?? ''), [])
-  if (dismissed === undefined || dismissed === season) return null
+function wantsWinterNudge(plants: Plant[], winterOn: boolean, dismissed: string): boolean {
+  if (dismissed === seasonKey()) return false
   const isWinter = WINTER_MONTHS.has(new Date().getMonth())
-  if (isWinter === winter.on) return null
+  if (isWinter === winterOn) return false
+  return !isWinter || plants.some((p) => p.winterIntervalDays)
+}
+
+function WinterNudge({ plants }: { plants: Plant[] }) {
+  const isWinter = WINTER_MONTHS.has(new Date().getMonth())
   const changed = plants.filter((p) => p.winterIntervalDays)
-  if (isWinter && changed.length === 0) return null
-  const dismiss = () => setSetting('winterNudge', season)
+  const dismiss = () => setSetting('winterNudge', seasonKey())
   // The button does the thing right here; Settings is still where she can fine-tune it.
   const toggle = async () => {
     await setSetting('winterMode', isWinter ? '1' : '0')
@@ -67,13 +67,12 @@ function WinterNudge({ plants }: { plants: Plant[] }) {
 const MONTH = 30 * 24 * 60 * 60 * 1000
 
 /** Once a month, if she has real plants and no recent backup: a quiet reminder with a button that saves one. */
-function BackupNudge({ hasPlants }: { hasPlants: boolean }) {
-  const rows = useLiveQuery(() => db.settings.bulkGet(['lastBackupAt', 'backupNudge']), [])
-  if (!rows || !hasPlants) return null
+function wantsBackupNudge(hasPlants: boolean, last: number, dismissed: number): boolean {
   const now = Date.now()
-  const last = Number(rows[0]?.value) || 0
-  const dismissed = Number(rows[1]?.value) || 0
-  if (now - last < MONTH || now - dismissed < MONTH) return null
+  return hasPlants && now - last >= MONTH && now - dismissed >= MONTH
+}
+
+function BackupNudge({ last }: { last: number }) {
   const dismiss = () => setSetting('backupNudge', String(Date.now()))
   const save = async () => {
     const how = await saveBackup()
@@ -115,7 +114,13 @@ function Row({ p, f, go }: { p: Plant; f: boolean; go: (r: Route) => void }) {
       </button>
       {label.cls === 'due' && (
         <button className="btn small water watered-btn" onClick={() => waterWithUndo(p.id!, p.nickname)}>
-          <DropIcon /> Watered just now
+          <DropIcon /> Watered
+        </button>
+      )}
+      {label.cls === 'soon' && (
+        // Due tomorrow: she may water it with the others today.
+        <button className="btn small watered-btn" onClick={() => waterWithUndo(p.id!, p.nickname)}>
+          <DropIcon /> Watered
         </button>
       )}
     </div>
@@ -125,8 +130,16 @@ function Row({ p, f, go }: { p: Plant; f: boolean; go: (r: Route) => void }) {
 export default function Home({ go }: { go: (r: Route) => void }) {
   const plants = useLiveQuery(() => db.plants.toArray(), [])
   const winter = useWinter()
-  if (!plants || !winter.loaded) return null
+  // Banner state: '' = never set. Undefined while loading, so no banner flashes.
+  const nudge = useLiveQuery(() => db.settings.bulkGet(['winterNudge', 'lastBackupAt', 'backupNudge']).then((r) => r.map((x) => x?.value ?? '')), [])
+  if (!plants || !winter.loaded || !nudge) return null
   const f = winter.on
+  const lastBackup = Number(nudge[1]) || 0
+  // At most one banner, most useful first, so her plants stay in view.
+  const banner = plants.some((p) => p.isSample) ? 'test'
+    : wantsWinterNudge(plants, winter.on, nudge[0]) ? 'winter'
+    : wantsBackupNudge(plants.some((p) => !p.isSample), lastBackup, Number(nudge[2]) || 0) ? 'backup'
+    : null
 
   const sorted = [...plants].sort((a, b) => (daysUntilDue(a, f) ?? -999) - (daysUntilDue(b, f) ?? -999))
   const due = sorted.filter((p) => isDue(p, f))
@@ -152,9 +165,9 @@ export default function Home({ go }: { go: (r: Route) => void }) {
         <h1>My plants</h1>
         {winter.on && <span className="pill winter" title="Winter mode is on"><SnowIcon /> Winter</span>}
       </div>
-      <WinterNudge plants={plants} />
-      <BackupNudge hasPlants={plants.some((p) => !p.isSample)} />
-      {plants.some((p) => p.isSample) && (
+      {banner === 'winter' && <WinterNudge plants={plants} />}
+      {banner === 'backup' && <BackupNudge last={lastBackup} />}
+      {banner === 'test' && (
         <div className="nudge test">
           <div className="grow"><strong>Test plants are loaded.</strong> Look around, then remove them in one tap.</div>
           <button className="btn small" onClick={clearSamplePlants}>Remove test plants</button>
@@ -168,10 +181,7 @@ export default function Home({ go }: { go: (r: Route) => void }) {
       ) : (
         <div className="status-line needs">
           <DropIcon />
-          <div>
-            <strong>{due.length === 1 ? '1 plant needs water' : `${due.length} plants need water`}</strong>
-            <span>Tap a plant to see its care notes.</span>
-          </div>
+          <div><strong>{due.length === 1 ? '1 plant needs water' : `${due.length} plants need water`}</strong></div>
         </div>
       )}
       {due.length > 0 && <h2>Water today</h2>}
